@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📖 {{REF}} — AI Research Commentary</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#faf8f3;--surface:#ffffff;--border:#d9d3c7;
+  --accent:#4a3728;--accent2:#7a5c44;--gold:#c8a96e;
+  --text:#2c2416;--muted:#7a7060;
+  --reading:#fff8e6;--reading-border:#c8a96e;
+}
+body{font-family:'Georgia','Batang',serif;background:var(--bg);color:var(--text);line-height:1.85;font-size:16px}
+
+/* ── TTS 바 ── */
+#tts-bar{position:sticky;top:0;z-index:100;background:var(--accent);color:#fff;
+  padding:10px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.bar-label{font-size:13px;opacity:.75}
+#voice-display{font-size:13px;opacity:.85;background:rgba(255,255,255,.12);
+  padding:2px 8px;border-radius:4px}
+.speed-btn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);
+  color:#fff;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:13px;
+  transition:background .2s}
+.speed-btn.active{background:var(--gold);border-color:var(--gold);
+  color:var(--accent);font-weight:bold}
+.speed-btn:hover:not(.active){background:rgba(255,255,255,.28)}
+.voice-btn{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);
+  color:#fff;padding:4px 10px;border-radius:4px;cursor:pointer;font-size:13px;
+  transition:background .2s}
+.voice-btn.active{background:var(--gold);border-color:var(--gold);
+  color:var(--accent);font-weight:bold}
+.voice-btn:hover:not(.active):not(.unavailable){background:rgba(255,255,255,.28)}
+.voice-btn.unavailable{opacity:.4;cursor:not-allowed;text-decoration:line-through}
+#btn-read-all{margin-left:auto;background:var(--gold);border:none;
+  color:var(--accent);padding:6px 16px;border-radius:6px;cursor:pointer;
+  font-weight:bold;font-size:14px;transition:opacity .2s}
+#btn-read-all:hover{opacity:.85}
+#btn-stop{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);
+  color:#fff;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:13px}
+#btn-stop:hover{background:rgba(255,255,255,.32)}
+#progress-label{font-size:12px;opacity:.65;min-width:80px}
+
+/* ── 레이아웃 ── */
+.wrapper{max-width:820px;margin:32px auto;padding:0 20px 80px}
+
+/* ── 문서 헤더 ── */
+.doc-header{border-top:4px solid var(--gold);border-bottom:2px solid var(--border);
+  padding:24px 0 20px;margin-bottom:32px;text-align:center}
+.doc-header .series-label{font-size:12px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:8px}
+.doc-header h1{font-size:1.9rem;color:var(--accent);margin-bottom:6px;line-height:1.3}
+.doc-header .ref{font-size:1.05rem;color:var(--accent2);font-style:italic}
+
+/* ── 섹션 카드 ── */
+.section-card{background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;padding:28px 32px;margin-bottom:24px;
+  transition:border-color .3s,background .3s}
+.section-card.reading{background:var(--reading);border-color:var(--reading-border);
+  box-shadow:0 0 0 3px rgba(200,169,110,.2)}
+.section-card h2{font-size:1.15rem;color:var(--accent);
+  border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px}
+.section-card h2 .section-title-text{flex:1}
+.section-card h3{font-size:1rem;color:var(--accent2);margin:18px 0 8px}
+.section-card p{margin-bottom:12px}
+.section-card ul,.section-card ol{margin:8px 0 12px 20px}
+.section-card li{margin-bottom:6px}
+.section-card blockquote{border-left:3px solid var(--gold);padding-left:14px;
+  color:var(--muted);font-style:italic;margin:12px 0}
+.section-card pre{font-family:'Courier New',monospace;background:#f0ebe0;
+  padding:12px 16px;border-radius:4px;overflow-x:auto;white-space:pre-wrap;
+  margin:10px 0;font-size:.9em}
+.section-card code{font-family:'Courier New',monospace;background:#f0ebe0;
+  padding:2px 5px;border-radius:3px;font-size:.9em}
+
+/* ── 학자 블록 ── */
+.scholar-block{background:#f8f5f0;border-left:3px solid var(--accent2);
+  padding:10px 14px;margin:10px 0;border-radius:0 4px 4px 0;font-size:.95rem}
+.scholar-block .scholar-name{font-weight:bold;color:var(--accent);
+  display:block;margin-bottom:4px}
+.scholar-block .scholar-source{font-size:.82rem;color:var(--muted);
+  font-style:italic;margin-top:5px;display:block}
+
+/* ── 원어 블록 ── */
+.keyword-block{background:#f8f5ef;border:1px solid #e0d8c8;
+  border-radius:6px;padding:14px 18px;margin:12px 0}
+.keyword-block .orig{font-size:1.4rem;color:var(--accent)}
+.keyword-block .translit{font-style:italic;color:var(--accent2)}
+
+/* ── 섹션 읽기 버튼 ── */
+.btn-read-section{background:transparent;border:1px solid var(--accent2);
+  color:var(--accent2);padding:3px 10px;border-radius:4px;cursor:pointer;
+  font-size:12px;white-space:nowrap;transition:background .2s,color .2s;flex-shrink:0}
+.btn-read-section:hover{background:var(--accent2);color:#fff}
+.btn-read-section.playing{background:var(--gold);border-color:var(--gold);
+  color:var(--accent);font-weight:bold}
+
+/* ── 자료 한계 알림 ── */
+.notice-block{background:#fff9e6;border:1px solid #f0d070;
+  border-radius:6px;padding:12px 16px;margin:12px 0;font-size:.9rem;color:#6a5500}
+
+/* ── 푸터 ── */
+.doc-footer{text-align:center;color:var(--muted);font-size:12px;
+  padding-top:24px;border-top:1px solid var(--border);margin-top:16px}
+</style>
+</head>
+<body>
+
+<!-- TTS 컨트롤 바 -->
+<div id="tts-bar">
+  <span class="bar-label">🔊 TTS</span>
+  <span class="bar-label">성우</span>
+  <button class="voice-btn" data-voice="jian">지안</button>
+  <button class="voice-btn" data-voice="yuna">유나</button>
+  <button class="voice-btn" data-voice="minsu">민수</button>
+  <span id="voice-display">음성 로딩 중…</span>
+  <span class="bar-label" style="margin-left:8px">속도</span>
+  <button class="speed-btn active" data-rate="1.0">1.0×</button>
+  <button class="speed-btn" data-rate="1.25">1.25×</button>
+  <button class="speed-btn" data-rate="1.5">1.5×</button>
+  <span id="progress-label"></span>
+  <button id="btn-stop">■ 정지</button>
+  <button id="btn-read-all">▶ 전체 읽기</button>
+</div>
+
+<div class="wrapper">
+
+  <!-- 문서 헤더 -->
+  <div class="doc-header">
+    <div class="series-label">AI Research Commentary</div>
+    <h1>{{TITLE}}</h1>
+    <div class="ref">{{REF}}</div>
+  </div>
+
+  <!-- 섹션 2: 개요 -->
+  <div class="section-card" id="sec-2" data-section-index="0">
+    <h2>
+      <span class="section-title-text">📋 섹션 2 — 개요 (Overview)</span>
+      <button class="btn-read-section" data-target="sec-2">▶ 읽기</button>
+    </h2>
+    <div class="section-content">
+      {{SEC2_CONTENT}}
+    </div>
+  </div>
+
+  <!-- 섹션 3: 구조 -->
+  <div class="section-card" id="sec-3" data-section-index="1">
+    <h2>
+      <span class="section-title-text">🏗 섹션 3 — 구조 (Structure)</span>
+      <button class="btn-read-section" data-target="sec-3">▶ 읽기</button>
+    </h2>
+    <div class="section-content">
+      {{SEC3_CONTENT}}
+    </div>
+  </div>
+
+  <!-- 섹션 4: 책 안에서의 위치 -->
+  <div class="section-card" id="sec-4" data-section-index="2">
+    <h2>
+      <span class="section-title-text">📚 섹션 4 — 책 안에서의 위치 (Place within the Book)</span>
+      <button class="btn-read-section" data-target="sec-4">▶ 읽기</button>
+    </h2>
+    <div class="section-content">
+      {{SEC4_CONTENT}}
+    </div>
+  </div>
+
+  <!-- 섹션 5: 정경 내 위치 -->
+  <div class="section-card" id="sec-5" data-section-index="3">
+    <h2>
+      <span class="section-title-text">🕊 섹션 5 — 정경 내 위치 (Place within the Canon)</span>
+      <button class="btn-read-section" data-target="sec-5">▶ 읽기</button>
+    </h2>
+    <div class="section-content">
+      {{SEC5_CONTENT}}
+    </div>
+  </div>
+
+  <!-- 섹션 6: 핵심 이슈 -->
+  <div class="section-card" id="sec-6" data-section-index="4">
+    <h2>
+      <span class="section-title-text">🔍 섹션 6 — 핵심 이슈 한눈에 보기 (Issues at a Glance)</span>
+      <button class="btn-read-section" data-target="sec-6">▶ 읽기</button>
+    </h2>
+    <div class="section-content">
+      {{SEC6_CONTENT}}
+    </div>
+  </div>
+
+  <!-- 섹션 7: 학자 해석 -->
+  <div class="section-card" id="sec-7" data-section-index="5">
+    <h2>
+      <span class="section-title-text">🧑‍🏫 섹션 7 — 이슈별 학자 해석 (Commentary on Issues)</span>
+      <button class="btn-read-section" data-target="sec-7">▶ 읽기</button>
+    </h2>
+    <div class="section-content">
+      {{SEC7_CONTENT}}
+    </div>
+  </div>
+
+  <!-- 섹션 8: 핵심 단어 연구 -->
+  <div class="section-card" id="sec-8" data-section-index="6">
+    <h2>
+      <span class="section-title-text">🔤 섹션 8 — 핵심 단어 연구 (Key Word Studies)</span>
+      <button class="btn-read-section" data-target="sec-8">▶ 읽기</button>
+    </h2>
+    <div class="section-content">
+      {{SEC8_CONTENT}}
+    </div>
+  </div>
+
+  <!-- 섹션 9: 배경 연구 -->
+  <div class="section-card" id="sec-9" data-section-index="7">
+    <h2>
+      <span class="section-title-text">🏛 섹션 9 — 배경 연구 (Background Studies)</span>
+      <button class="btn-read-section" data-target="sec-9">▶ 읽기</button>
+    </h2>
+    <div class="section-content">
+      {{SEC9_CONTENT}}
+    </div>
+  </div>
+
+  <!-- 섹션 10: 적용 개요 -->
+  <div class="section-card" id="sec-10" data-section-index="8">
+    <h2>
+      <span class="section-title-text">✝️ 섹션 10 — 적용 개요 (Application Overview)</span>
+      <button class="btn-read-section" data-target="sec-10">▶ 읽기</button>
+    </h2>
+    <div class="section-content">
+      {{SEC10_CONTENT}}
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    AI Research Commentary HTML Viewer · 생성일: {{DATE}} · TTS: 지안·유나·민수 선택 (ko-KR)
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  const state = { rate: 1.0, voice: null, voiceKey: null, currentIdx: -1, playingAll: false };
+
+  /* 선택 가능한 한국어 고품질 성우 3종 (지안·유나·민수) */
+  const VOICE_DEFS = [
+    { key:'jian',  label:'지안', patterns:[/지안/, /jian/i] },
+    { key:'yuna',  label:'유나', patterns:[/유나/, /yuna/i] },
+    { key:'minsu', label:'민수', patterns:[/민수/, /min[\s_-]?su/i] }
+  ];
+
+  const voiceDisplay  = document.getElementById('voice-display');
+  const progressLabel = document.getElementById('progress-label');
+  const btnReadAll    = document.getElementById('btn-read-all');
+  const btnStop       = document.getElementById('btn-stop');
+  const speedBtns     = document.querySelectorAll('.speed-btn');
+  const voiceBtns     = document.querySelectorAll('.voice-btn');
+  const sectionCards  = Array.from(document.querySelectorAll('.section-card'));
+  const readBtns      = Array.from(document.querySelectorAll('.btn-read-section'));
+
+  /* ── 성우 해석: key(jian/yuna/minsu) → 실제 voice. 고품질(Premium/Enhanced/향상) 우선 ── */
+  function resolveVoice(key) {
+    const def = VOICE_DEFS.find(d => d.key === key);
+    if (!def) return null;
+    const voices = window.speechSynthesis.getVoices();
+    const matches = voices.filter(v => def.patterns.some(p => p.test(v.name)));
+    if (!matches.length) return null;
+    return matches.find(v => /고품질|premium|enhanced|향상/i.test(v.name)) || matches[0];
+  }
+
+  /* 선택한 성우를 적용. 미설치면 false 반환 */
+  function applyVoice(key) {
+    const v = resolveVoice(key);
+    if (!v) return false;
+    state.voice = v;
+    state.voiceKey = key;
+    const def = VOICE_DEFS.find(d => d.key === key);
+    voiceDisplay.textContent = '🎙 ' + (def ? def.label : v.name);
+    voiceBtns.forEach(b => b.classList.toggle('active', b.dataset.voice === key));
+    return true;
+  }
+
+  /* ── 음성 초기화: 가용 성우 표시 + 기본값(지안→유나→민수 순 첫 가용) ── */
+  function initVoice() {
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return;
+    voiceBtns.forEach(b => {
+      const avail = !!resolveVoice(b.dataset.voice);
+      b.classList.toggle('unavailable', !avail);
+      b.disabled = !avail;
+      b.title = avail ? '' : '이 기기에 미설치 (시스템 설정 > 손쉬운 사용 > 음성 콘텐츠에서 추가)';
+    });
+    if (state.voiceKey && resolveVoice(state.voiceKey)) { applyVoice(state.voiceKey); return; }
+    const firstAvail = VOICE_DEFS.map(d => d.key).find(k => resolveVoice(k));
+    if (firstAvail) {
+      applyVoice(firstAvail);
+    } else {
+      state.voice = voices.find(v => v.lang === 'ko-KR') || voices[0];
+      voiceDisplay.textContent = '기본 음성 (지안·유나·민수 미설치)';
+    }
+  }
+  window.speechSynthesis.onvoiceschanged = initVoice;
+  initVoice();
+
+  /* ── 성우 버튼: 전환 + 재생 중이면 현재 섹션 재시작 ── */
+  voiceBtns.forEach(btn => btn.addEventListener('click', () => {
+    if (btn.disabled || !applyVoice(btn.dataset.voice)) return;
+    if (state.currentIdx >= 0) {
+      const idx = state.currentIdx;
+      window.speechSynthesis.cancel();
+      setTimeout(() => { state.playingAll ? playAll(idx) : playSection(idx, null); }, 150);
+    }
+  }));
+
+  /* ── 섹션 텍스트 추출 ── */
+  function getSectionText(card) {
+    const c = card.querySelector('.section-content');
+    return c ? (c.innerText || c.textContent).trim() : '';
+  }
+
+  /* ── UI 갱신 ── */
+  function setActiveSection(idx) {
+    sectionCards.forEach((c, i) => c.classList.toggle('reading', i === idx));
+    readBtns.forEach((b, i) => {
+      b.classList.toggle('playing', i === idx);
+      b.textContent = (i === idx) ? '⏸ 읽는 중' : '▶ 읽기';
+    });
+    if (idx >= 0) {
+      sectionCards[idx].scrollIntoView({ behavior: 'smooth', block: 'start' });
+      progressLabel.textContent = (idx + 1) + ' / ' + sectionCards.length;
+    } else {
+      progressLabel.textContent = '';
+    }
+    state.currentIdx = idx;
+  }
+
+  function resetUI() {
+    setActiveSection(-1);
+    btnReadAll.textContent = '▶ 전체 읽기';
+    state.playingAll = false;
+  }
+
+  /* ── TTS 발화 ── */
+  function speak(text, onEnd) {
+    window.speechSynthesis.cancel();
+    const utt = new SpeechSynthesisUtterance(text);
+    utt.lang = 'ko-KR';
+    utt.rate = state.rate;
+    if (state.voice) utt.voice = state.voice;
+    utt.onend  = onEnd || null;
+    utt.onerror = () => resetUI();
+    window.speechSynthesis.speak(utt);
+  }
+
+  function playSection(idx, onEnd) {
+    if (idx < 0 || idx >= sectionCards.length) { resetUI(); return; }
+    setActiveSection(idx);
+    speak(getSectionText(sectionCards[idx]), onEnd);
+  }
+
+  function playAll(idx) {
+    if (!state.playingAll || idx >= sectionCards.length) { resetUI(); return; }
+    playSection(idx, () => { if (state.playingAll) playAll(idx + 1); });
+  }
+
+  /* ── 속도 버튼 ── */
+  speedBtns.forEach(btn => btn.addEventListener('click', () => {
+    state.rate = parseFloat(btn.dataset.rate);
+    speedBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (state.currentIdx >= 0) {
+      const idx = state.currentIdx;
+      window.speechSynthesis.cancel();
+      setTimeout(() => {
+        state.playingAll ? playAll(idx) : playSection(idx, null);
+      }, 150);
+    }
+  }));
+
+  /* ── 섹션별 읽기 버튼 ── */
+  readBtns.forEach((btn, i) => btn.addEventListener('click', () => {
+    if (state.currentIdx === i) {
+      window.speechSynthesis.cancel();
+      resetUI();
+    } else {
+      state.playingAll = false;
+      playSection(i, null);
+    }
+  }));
+
+  /* ── 전체 읽기 ── */
+  btnReadAll.addEventListener('click', () => {
+    if (state.playingAll) {
+      window.speechSynthesis.cancel();
+      resetUI();
+    } else {
+      state.playingAll = true;
+      btnReadAll.textContent = '⏸ 정지';
+      playAll(0);
+    }
+  });
+
+  /* ── 정지 ── */
+  btnStop.addEventListener('click', () => {
+    window.speechSynthesis.cancel();
+    resetUI();
+  });
+
+  window.addEventListener('beforeunload', () => window.speechSynthesis.cancel());
+})();
+</script>
+
+</body>
+</html>

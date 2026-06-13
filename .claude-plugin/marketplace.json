@@ -1,0 +1,14 @@
+{
+  "name": "ai-research-commentary-marketplace",
+  "owner": {
+    "name": "Park Hanyong"
+  },
+  "plugins": [
+    {
+      "name": "ai-research-commentary",
+      "source": "./",
+      "description": "AI Research Commentary 6인 에이전트 팀 하네스 — 성경 본문 학술 연구 주석 + HTML TTS 뷰어(지안·유나·민수).",
+      "version": "1.0.0"
+    }
+  ]
+}

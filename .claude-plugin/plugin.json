@@ -1,0 +1,24 @@
+{
+  "name": "ai-research-commentary",
+  "description": "AI Research Commentary(AI 연구 주석) — 성경 본문을 학술 연구 주석 형식(개요·구조·정경 위치·핵심 이슈·학자 해석·핵심 단어 연구·배경 연구·적용)으로 분석하는 6인 에이전트 팀 하네스. 파이프라인 → 팬아웃/팬인으로 협업하고, 섹션 간 교차 검증 후 .md + HTML TTS 뷰어(지안·유나·민수 성우 선택)를 발행한다. 섹션 구조는 Douglas Mangum의 Lexham Research Commentary 형식을 모델로 한 독립 브랜드. A 6-agent team harness that produces academic research commentary on biblical texts and a Korean TTS HTML viewer.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Park Hanyong"
+  },
+  "homepage": "https://github.com/paul4you-isaac/ai-research-commentary",
+  "repository": "https://github.com/paul4you-isaac/ai-research-commentary.git",
+  "license": "Apache-2.0",
+  "keywords": [
+    "bible",
+    "commentary",
+    "research-commentary",
+    "biblical-studies",
+    "agent-team",
+    "fan-out-fan-in",
+    "tts",
+    "korean",
+    "sermon-prep",
+    "exegesis",
+    "claude-code-plugin"
+  ]
+}
